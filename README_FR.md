@@ -63,7 +63,7 @@ Depuis le dossier parent des deux projets :
 ```bash
 cd NumBoot
 mkdir -p backups
-sudo dfu-util -i 0 -a 0 -s 0x08000000:0x20000 -U backups/stock_bootloader_orig.bin
+sudo ../Wirehax/target/release/wirehax dump -o backups/stock_bootloader_orig.bin -a 0x08000000 -s 0x20000
 sudo dfu-util -i 0 -a 0 -s 0x90000000:0x400000 -U backups/backup-slot-a.bin
 sudo dfu-util -i 0 -a 0 -s 0x90400000:0x400000 -U backups/backup-slot-b.bin
 ```
@@ -107,7 +107,8 @@ Remettez la calculatrice en mode DFU avec **6 + RESET**, puis :
 
 ```bash
 sudo make flash
-sudo make boot
+cd ../..
+cargo run --release boot
 ```
 
 Attendez la fin de la réécriture avant de revenir en mode DFU.
