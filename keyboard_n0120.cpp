@@ -1,4 +1,4 @@
-#include <stdint.h>
+#include "keyboard_n0120.hpp"
 
 // Horloge périphériques STM32H7 (GPIOA = bit 0, GPIOC = bit 2)
 static volatile uint32_t* const RCC_AHB4ENR   = reinterpret_cast<volatile uint32_t*>(0x580244E0u);
@@ -15,15 +15,6 @@ static constexpr uintptr_t GPIOC_BASE        = 0x58020800u;
 static volatile uint32_t* const GPIOC_MODER  = reinterpret_cast<volatile uint32_t*>(GPIOC_BASE + 0x00u);
 static volatile uint32_t* const GPIOC_PUPDR  = reinterpret_cast<volatile uint32_t*>(GPIOC_BASE + 0x0Cu);
 static volatile uint32_t* const GPIOC_IDR    = reinterpret_cast<volatile uint32_t*>(GPIOC_BASE + 0x10u);
-
-// Masques partagés avec ab_numworks_port.cpp
-enum NwKeyMask : uint32_t {
-    KEY_NONE  = 0,
-    KEY_LEFT  = (1u << 0),
-    KEY_RIGHT = (1u << 1),
-    KEY_OK    = (1u << 2),
-    KEY_BACK  = (1u << 3),
-};
 
 // Broches extraites de 04_initialisation_gpio.txt et tables_clavier.txt (PCB 4.30)
 static constexpr uint8_t ROW_PINS[9] = { 1, 0, 2, 3, 6, 7, 8, 10, 15 };
