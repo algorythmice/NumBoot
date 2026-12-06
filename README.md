@@ -107,7 +107,8 @@ Put the calculator back into DFU mode using **6 + RESET**, then:
 
 ```bash
 sudo make flash
-sudo make boot
+cd ../..
+cargo run --release boot
 ```
 
 Wait for the rewrite to finish before returning to DFU mode.

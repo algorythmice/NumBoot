@@ -16,7 +16,7 @@ else
   BUILD_DIR    ?= build/test_slotb
 endif
 
-TARGET = stage2_selector
+TARGET = num_boot
 ELF = $(BUILD_DIR)/$(TARGET).elf
 BIN = $(BUILD_DIR)/$(TARGET).bin
 CONFIG_STAMP = $(BUILD_DIR)/.config
