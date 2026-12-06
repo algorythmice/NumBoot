@@ -1,0 +1,11 @@
+/build/
+/.idea/
+__pycache__/
+
+*.pyc
+*.o
+*.d
+*.elf
+*.map
+*.bin
+*.log
