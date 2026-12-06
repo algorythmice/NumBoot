@@ -1,9 +1,8 @@
-extern "C" {
 #include "ab_screen.h"
 #include "ab_selector.h"
 #include "ab_ui.h"
-}
 #include "display.hpp"
+#include "keyboard_n0120.hpp"
 
 #ifndef SLOT_A_BASE
 #define SLOT_A_BASE 0x90000000u
@@ -26,20 +25,10 @@ static volatile uint32_t* const SYST_RVR  = reinterpret_cast<volatile uint32_t*>
 static volatile uint32_t* const NVIC_ICER = reinterpret_cast<volatile uint32_t*>(0xE000E180u);
 static volatile uint32_t* const NVIC_ICPR = reinterpret_cast<volatile uint32_t*>(0xE000E280u);
 
-enum NwKeyMask : uint32_t {
-    KEY_NONE  = 0,
-    KEY_LEFT  = (1u << 0),
-    KEY_RIGHT = (1u << 1),
-    KEY_OK    = (1u << 2),
-    KEY_BACK  = (1u << 3),
-};
-
-extern "C" void nw_board_keyboard_init(void);
-extern "C" uint32_t nw_board_scan_keys(void);
-
 struct NwContext {
     Display* display;
     ab_screen screen;
+    ab_screen_cache screen_cache;
     uint32_t last_raw_keys;
 };
 
@@ -65,35 +54,18 @@ static void fmt_hex32(char out[11], uint32_t v) {
     out[10] = '\0';
 }
 
-static void draw_slot_diag(NwContext* nw, ab_slot slot) {
-    if (!nw || !nw->display) return;
-    const uintptr_t base = slot_address(slot);
-    const uint32_t m1 = *reinterpret_cast<const volatile uint32_t*>(base + 0x08u);
-    const uint32_t m2 = *reinterpret_cast<const volatile uint32_t*>(base + 0x1Cu);
-    const uint32_t sp = *reinterpret_cast<const volatile uint32_t*>(base + VTABLE_OFF);
-    const uint32_t rs = *reinterpret_cast<const volatile uint32_t*>(base + VTABLE_OFF + 4u);
-
-    char s_m1[11], s_m2[11], s_rs[11];
-    fmt_hex32(s_m1, m1);
-    fmt_hex32(s_m2, m2);
-    fmt_hex32(s_rs, rs);
-
-    nw->display->fillRect(0, 194, 320, 20, 0x10c4u);
-    nw->display->drawString(8, 196, s_m1, (m1 == SLOT_MAGIC) ? 0x5f75u : 0xfd2bu, 0x10c4u);
-    nw->display->drawString(104, 196, s_m2, (m2 == SLOT_MAGIC) ? 0x5f75u : 0xfd2bu, 0x10c4u);
-    nw->display->drawString(204, 196, s_rs, 0xbcdfu, 0x10c4u);
-}
-
 static void nw_draw(void* ctx, const ab_selector* state, ab_result result) {
     auto* nw = static_cast<NwContext*>(ctx);
-    ab_draw_320x240(&nw->screen, state, result);
-    if (nw && state) {
-        draw_slot_diag(nw, state->selected);
-    }
+    if (!nw || !nw->display || !state) return;
+    ab_draw_320x240(&nw->screen, &nw->screen_cache, state, result);
 }
 
+// Keep the clock assumption of the tested boot environment.
+static constexpr uint32_t CPU_CLOCK_HZ = 480000000u;
+static constexpr uint32_t DEBOUNCE_MS = 20u;
+
 static void delay_1ms() {
-    *SYST_RVR = 480000u - 1u;
+    *SYST_RVR = CPU_CLOCK_HZ / 1000u - 1u;
     *SYST_CVR = 0u;
     *SYST_CSR = 0x05u;
     while ((*SYST_CSR & (1u << 16)) == 0u) {
@@ -111,7 +83,11 @@ static ab_event nw_wait_event(void* ctx, uint32_t timeout_ms) {
         uint32_t rising = raw & ~nw->last_raw_keys;
 
         if (rising != KEY_NONE) {
-            for (int i = 0; i < 20; ++i) delay_1ms();
+            for (uint32_t i = 0; i < DEBOUNCE_MS; ++i) delay_1ms();
+            if (timeout_ms != 0u) {
+                const uint32_t remaining = timeout_ms - elapsed;
+                elapsed += remaining < DEBOUNCE_MS ? remaining : DEBOUNCE_MS;
+            }
             uint32_t confirmed = nw_board_scan_keys() & rising;
             nw->last_raw_keys = raw;
 
@@ -127,7 +103,7 @@ static ab_event nw_wait_event(void* ctx, uint32_t timeout_ms) {
             return AB_TIMEOUT;
         }
         delay_1ms();
-        ++elapsed;
+        if (timeout_ms != 0u) ++elapsed;
     }
 }
 
@@ -306,6 +282,7 @@ static void nw_verified_boot(void* ctx, ab_slot slot) {
     );
 }
 
+// Requests a system reset; the existing bootloader decides what happens next.
 static void nw_recovery(void* ctx) {
     (void)ctx;
     __asm__ volatile("cpsid i\ndsb sy\nisb" ::: "memory");
@@ -314,6 +291,7 @@ static void nw_recovery(void* ctx) {
 }
 
 extern "C" bool numworks_run_ab_selector(Display* display, uint32_t timeout_ms) {
+    if (!display) return false;
     nw_board_keyboard_init();
 
     NwContext ctx{};

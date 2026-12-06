@@ -154,4 +154,11 @@ void __cxa_pure_virtual(void) {
     while (1) {}
 }
 
+void __aeabi_memclr4(void* dest, size_t n) {
+    volatile uint8_t* p = static_cast<volatile uint8_t*>(dest);
+    while (n--) {
+        *p++ = 0;
+    }
+}
+
 } // extern "C"

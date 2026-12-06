@@ -108,7 +108,9 @@ Put the calculator back into DFU mode using **6 + RESET**, then:
 ```bash
 sudo make flash
 cd ../..
+
 cargo run --release boot
+#try in powershell if it dosent work
 ```
 
 Wait for the rewrite to finish before returning to DFU mode.
@@ -135,7 +137,7 @@ Flash the selector, then the Slot A firmware:
 
 ```bash
 sudo dfu-util -i 0 -a 0 -s 0x90000000 -D build/prod_slota/num_boot.bin
-sudo dfu-util -i 0 -a 0 -s 0x90020000:leave -D slot-a-modified-epsilon.bin
+sudo dfu-util -i 0 -a 0 -s 0x90020000 -D slot-a-modified-epsilon.bin
 ```
 
 ### Slot B OS
@@ -143,7 +145,7 @@ sudo dfu-util -i 0 -a 0 -s 0x90020000:leave -D slot-a-modified-epsilon.bin
 Replace the filename with that of your compatible firmware:
 
 ```bash
-sudo dfu-util -i 0 -a 0 -s 0x90400000:leave -D os_b_au_choix.bin
+sudo dfu-util -i 0 -a 0 -s 0x90400000 -D os_b_au_choix.bin
 ```
 
 ## 7. Memory layout

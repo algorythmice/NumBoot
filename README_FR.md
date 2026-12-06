@@ -108,7 +108,9 @@ Remettez la calculatrice en mode DFU avec **6 + RESET**, puis :
 ```bash
 sudo make flash
 cd ../..
+
 cargo run --release boot
+#esayer dans powershell si cela ne fonctionne pas
 ```
 
 Attendez la fin de la réécriture avant de revenir en mode DFU.
@@ -135,7 +137,7 @@ Flashez le sélecteur, puis le firmware A :
 
 ```bash
 sudo dfu-util -i 0 -a 0 -s 0x90000000 -D build/prod_slota/num_boot.bin
-sudo dfu-util -i 0 -a 0 -s 0x90020000:leave -D slot-a-modified-epsilon.bin
+sudo dfu-util -i 0 -a 0 -s 0x90020000 -D slot-a-modified-epsilon.bin
 ```
 
 ### OS du slot B
@@ -143,7 +145,7 @@ sudo dfu-util -i 0 -a 0 -s 0x90020000:leave -D slot-a-modified-epsilon.bin
 Remplacez le nom du fichier par celui de votre firmware compatible :
 
 ```bash
-sudo dfu-util -i 0 -a 0 -s 0x90400000:leave -D os_b_au_choix.bin
+sudo dfu-util -i 0 -a 0 -s 0x90400000 -D os_b_au_choix.bin
 ```
 
 ## 7. Organisation de la mémoire
