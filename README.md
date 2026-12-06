@@ -4,6 +4,10 @@
 
 **Dual-boot selector for NumWorks N0120.** Choose between two operating systems at startup.
 
+>[!WARNING]
+>Wirehax was patched in Epsilon 26.4.0. Upgrading to 26.4.0 will
+>permanently lock your calculator.
+
 > [!CAUTION]
 > Installation modifies the internal bootloader and both slots. It may permanently render the calculator unusable. Back up your data, prepare an ST-Link/SWD recovery solution, and never interrupt a flash operation.
 

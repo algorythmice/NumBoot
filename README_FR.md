@@ -4,6 +4,10 @@
 
 **Sélecteur dual-boot pour NumWorks N0120.** Choisissez entre deux systèmes d'exploitation au démarrage.
 
+>[!WARNING]
+>Le correctif pour wirehax a été intégré à la version Epsilon 26.4.0. La mise à jour vers la version 26.4.0
+>bloquera définitivement votre calculatrice.
+
 > [!CAUTION]
 > L'installation modifie le bootloader interne et les deux slots. Elle peut rendre la calculatrice définitivement inutilisable. Sauvegardez vos données, prévoyez une solution de récupération ST-Link/SWD et n'interrompez jamais un flash.
 
