@@ -152,6 +152,32 @@ Remplacez le nom du fichier par celui de votre firmware compatible :
 sudo dfu-util -i 0 -a 0 -s 0x90400000 -D os_b_au_choix.bin
 ```
 
+## Option : verifier / flasher par DFU sans Wirehax
+
+Un utilitaire hote est disponible dans `tools/dfu_bootloader.py`. **Il ne modifie pas le firmware NumBoot** et ne cree pas de nouveau peripherique USB DFU. Il fonctionne uniquement si le peripherique expose deja **la Flash interne** a l'adresse `0x08000000` et autorise lecture/ecriture. Un DFU exposant seulement `0x90000000` (QSPI) et `0x24000000` (RAM), comme celui observe sur certaines N0120, **ne peut pas** programmer le bootloader interne avec cet outil. Le script s'arrete sans ecrire.
+
+Diagnostic (aucune ecriture) :
+
+```bash
+python3 tools/dfu_bootloader.py
+python3 tools/dfu_bootloader.py --image build/patched_bootloader.bin
+```
+
+Si le DFU interne existe et que les protections le permettent, sauvegarde automatique puis programmation et relecture (commande volontairement explicite) :
+
+```bash
+sha256sum build/patched_bootloader.bin
+python3 tools/dfu_bootloader.py --image build/patched_bootloader.bin --write --confirm-sha256 EMPREINTE_SHA256
+```
+
+Pour un DFU ROM STM32 declare sous `0483:df11`, ajouter `--device 0483:df11`. Le script exige un binaire de 128 Kio avec des vecteurs plausibles, la confirmation SHA-256 exacte, une sauvegarde DFU complete avant toute ecriture, puis compare la relecture. **Cela ne contourne aucune protection materielle ni logicielle** ; l'ecriture peut etre refusee par la puce. Prevoir une possibilite de recuperation SWD/ST-Link.
+
+## Diagnostic embarque de la Flash interne (lecture seule)
+
+Pour examiner les protections STM32H7 avant toute tentative de recuperation du bootloader, maintenez **Retour/BACK** pendant le demarrage de NumBoot. Un ecran de diagnostic affiche les registres `FLASH_CR`, `FLASH_SR`, `OPTSR_CUR`, `WPSN_CUR` et `BOOT_CUR`. Relachez puis rappuyez sur BACK pour revenir au selecteur. Cette fonction ne debloque pas les protections, ne modifie pas les option bytes et n'ecrit pas dans `0x08000000`.
+
+Le projet `NumCrack/Slothax-N0120/overwrite_bootloader` utilise une approche differente : un programme de slot directement execute qui gere lui-meme la Flash interne, sans necessiter un peripherique USB DFU expose. Son code ajoute aussi une configuration de secours vers la ROM STM32, qui doit etre soigneusement validee pour chaque revision de carte. L'outil DFU sur PC ajoute plus haut ne se substitue pas a cet algorithme embarque.
+
 ## 7. Organisation de la mémoire
 
 | Composant | Adresse | Espace maximal |

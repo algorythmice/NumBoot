@@ -152,6 +152,26 @@ Replace the filename with that of your compatible firmware:
 sudo dfu-util -i 0 -a 0 -s 0x90400000 -D os_b_au_choix.bin
 ```
 
+## Optional: inspect / flash through existing DFU (without Wirehax)
+
+A host utility is available in `tools/dfu_bootloader.py`. **It does not modify NumBoot firmware** or add a new USB DFU interface. It only works if the USB DFU device already exposes **internal Flash** at `0x08000000` with read/write permissions. An interface exposing only `0x90000000` (QSPI) and `0x24000000` (RAM), as seen on some N0120 units, **cannot** program the internal bootloader through this tool. It safely refuses to proceed.
+
+Inspect without writing:
+
+```bash
+python3 tools/dfu_bootloader.py
+python3 tools/dfu_bootloader.py --image build/patched_bootloader.bin
+```
+
+Only when internal DFU is exposed and writable, back up, program, and read back explicitly:
+
+```bash
+sha256sum build/patched_bootloader.bin
+python3 tools/dfu_bootloader.py --image build/patched_bootloader.bin --write --confirm-sha256 FULL_SHA256
+```
+
+For STM32 ROM DFU using `0483:df11`, add `--device 0483:df11`. The tool requires an exact 128 KiB image with plausible vectors, the exact SHA-256 confirmation, a complete DFU backup before writing, and full readback comparison. **It does not bypass firmware or hardware protection**. SWD/ST-Link recovery should be available.
+
 ## 7. Memory layout
 
 | Component | Address | Maximum space |

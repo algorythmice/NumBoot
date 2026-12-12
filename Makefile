@@ -22,7 +22,7 @@ BIN = $(BUILD_DIR)/$(TARGET).bin
 CONFIG_STAMP = $(BUILD_DIR)/.config
 
 SRCS_C   = ab_selector.c ab_ui.c ab_screen.c
-SRCS_CPP = startup.cpp display.cpp keyboard_n0120.cpp ab_numworks_port.cpp main.cpp
+SRCS_CPP = startup.cpp display.cpp keyboard_n0120.cpp ab_numworks_port.cpp flash_internal_diag.cpp main.cpp
 
 OBJS_C   = $(patsubst %.c,$(BUILD_DIR)/%.o,$(SRCS_C))
 OBJS_CPP = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(SRCS_CPP))
