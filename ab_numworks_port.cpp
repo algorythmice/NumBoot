@@ -205,12 +205,12 @@ static void nw_verified_boot(void* ctx, ab_slot slot) {
     // Avoid re-enabling interrupts before installing the target's MSP.
     // In particular, never enter the OS with an active NumBoot IRQ stack.
     __asm__ volatile(
-        "msr control, %2\\n"
-        "isb\\n"
-        "msr msp, %0\\n"
-        "dsb sy\\n"
-        "isb sy\\n"
-        "bx %1\\n"
+        "msr control, %2\n"
+        "isb\n"
+        "msr msp, %0\n"
+        "dsb sy\n"
+        "isb sy\n"
+        "bx %1\n"
         :
         : "r"(new_msp), "r"(reset_entry), "r"(0u)
         : "memory"
