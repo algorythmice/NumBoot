@@ -128,10 +128,10 @@ static ab_status nw_inspect(void* ctx, ab_slot slot) {
 
     const bool valid_msp = ((msp >= 0x24000000u && msp < 0x24080000u) ||
                             (msp >= 0x20000000u && msp < 0x20020000u));
-    const bool reset_in_slot = (reset & 1u) &&
-        ((reset & ~static_cast<uint32_t>(1u)) >= base) &&
-        ((reset & ~static_cast<uint32_t>(1u)) < base + ((slot == AB_A) ? 0x3E0000u : 0x400000u));
-    const bool valid_reset = reset_in_slot;
+    const uint32_t reset_address = reset & ~1u;
+    const bool valid_reset = (reset & 1u) &&
+        reset_address >= base &&
+        reset_address < base + ((slot == AB_A) ? 0x3E0000u : 0x400000u);
 
     return (valid_msp && valid_reset) ? AB_VERIFIED : AB_REJECTED;
 }
