@@ -133,65 +133,12 @@ static ab_status nw_inspect(void* ctx, ab_slot slot) {
     return (valid_msp && valid_reset) ? AB_VERIFIED : AB_REJECTED;
 }
 
-__attribute__((naked)) static void cortex_m7_disable_caches(void) {
-    __asm__ volatile(
-        "push {r4-r7}\n"
-
-        "ldr r0, =0xE000ED14\n"
-        "ldr r1, [r0]\n"
-        "tst r1, #(1 << 16)\n"
-        "beq 3f\n"
-
-        "bic r1, r1, #(1 << 16)\n"
-        "str r1, [r0]\n"
-        "dsb sy\n"
-        "isb sy\n"
-
-        "ldr r0, =0xE000ED84\n"
-        "movs r1, #0\n"
-        "str r1, [r0]\n"
-        "dsb sy\n"
-
-        "ldr r0, =0xE000ED80\n"
-        "ldr r0, [r0]\n"
-        "ubfx r1, r0, #13, #15\n"
-        "ubfx r2, r0, #3, #10\n"
-        "and r3, r0, #7\n"
-        "adds r3, r3, #4\n"
-        "clz r4, r2\n"
-        "ldr r5, =0xE000EF74\n"
-
-        "1:\n"
-        "mov r6, r1\n"
-        "2:\n"
-        "lsl r7, r2, r4\n"
-        "lsl r0, r6, r3\n"
-        "orrs r7, r7, r0\n"
-        "str r7, [r5]\n"
-        "subs r6, r6, #1\n"
-        "bge 2b\n"
-        "subs r2, r2, #1\n"
-        "bge 1b\n"
-        "dsb sy\n"
-        "isb sy\n"
-
-        "3:\n"
-        "ldr r0, =0xE000ED14\n"
-        "ldr r1, [r0]\n"
-        "bic r1, r1, #(1 << 17)\n"
-        "str r1, [r0]\n"
-        "dsb sy\n"
-        "isb sy\n"
-
-        "ldr r0, =0xE000EF50\n"
-        "movs r1, #0\n"
-        "str r1, [r0]\n"
-        "dsb sy\n"
-        "isb sy\n"
-
-        "pop {r4-r7}\n"
-        "bx lr\n"
-    );
+// The previous cache shutdown attempted to clean D-cache using SCB_DCCISW
+// after clearing CCR.DC, and derived the CLIDR geometry from CCSIDR with
+// incorrect bit fields. Do not execute that destructive sequence.
+// The target OS owns its cache/MPU initialization.
+static void boot_barriers() {
+    __asm__ volatile("dsb sy\nisb sy" ::: "memory");
 }
 
 
@@ -248,38 +195,27 @@ static void nw_verified_boot(void* ctx, ab_slot slot) {
         NVIC_ICPR[i] = 0xFFFFFFFFu;
     }
 
-    *reinterpret_cast<volatile uint32_t*>(0xE000ED88u) |= (0xFu << 20);
-    __asm__ volatile("dsb sy\nisb sy" ::: "memory");
+    // Do not copy the OS vectors into 0x20000000: that region can be
+    // inaccessible or already used on a different board/boot configuration.
+    // The target Reset_Handler installs its own VTOR and fault handlers.
+    // Keep the OS vector table at its actual flash address.
+    *SCB_VTOR = static_cast<uint32_t>(entry_addr);
+    boot_barriers();
 
-    const volatile uint32_t* src_vec = reinterpret_cast<const volatile uint32_t*>(entry_addr);
-    volatile uint32_t* dst_vec = reinterpret_cast<volatile uint32_t*>(0x20000000u);
-    for (int i = 0; i < 256; ++i) {
-        dst_vec[i] = src_vec[i];
-    }
-    const uint32_t trap = reinterpret_cast<uint32_t>(&nw_fault_trampoline) | 1u;
-    dst_vec[3] = trap; // HardFault
-    dst_vec[4] = trap; // MemManage
-    dst_vec[5] = trap; // BusFault
-    dst_vec[6] = trap; // UsageFault
-
-    *SCB_VTOR = 0x20000000u;
-    __asm__ volatile("dsb sy\nisb sy" ::: "memory");
-    cortex_m7_disable_caches();
-
-    *reinterpret_cast<volatile uint32_t*>(0xE000ED04u) = 0x0A000000u;
-    __asm__ volatile("dsb sy\nisb sy" ::: "memory");
-
-    const uint32_t zero_ctrl = 0u;
+    // Avoid re-enabling interrupts before installing the target's MSP.
+    // In particular, never enter the OS with an active NumBoot IRQ stack.
     __asm__ volatile(
-        "msr control, %2\n"
-        "isb\n"
-        "cpsie i\n"
-        "msr msp, %0\n"
-        "bx %1\n"
+        "msr control, %2\\n"
+        "isb\\n"
+        "msr msp, %0\\n"
+        "dsb sy\\n"
+        "isb sy\\n"
+        "bx %1\\n"
         :
-        : "r"(new_msp), "r"(reset_entry), "r"(zero_ctrl)
+        : "r"(new_msp), "r"(reset_entry), "r"(0u)
         : "memory"
     );
+
 }
 
 // Requests a system reset; the existing bootloader decides what happens next.
